@@ -1,0 +1,39 @@
+# Secrets & environment files
+.env
+.env.*
+backend/.env
+backend/.env.*
+frontend/.env
+frontend/.env.*
+!**/.env.example
+
+# Git & metadata
+.git/
+.github/
+.gitignore
+.vscode/
+.idea/
+*.md
+run.txt
+
+# Python artifacts
+backend/.venv/
+backend/venv/
+backend/tests/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.coverage
+**/htmlcov/
+
+# Node artifacts
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local
+*.log
+
+# Docker files
+Dockerfile
+.dockerignore
+docker-compose*.yml
