@@ -1,7 +1,8 @@
 import re
 from typing import Any, Dict, List, Optional, Sequence
 
-from pgvector.psycopg import Vector, register_vector
+from pgvector import Vector
+from pgvector.psycopg import register_vector
 from psycopg import connect, sql
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
