@@ -178,6 +178,7 @@ jobs:
           envs: IMAGE_OWNER,IMAGE_REPO,IMAGE_TAG,VPS_APP_DIR,GHCR_USER,GHCR_TOKEN,BIND_HOST,HOST_PORT
           script: |
             set -euo pipefail
+            VPS_APP_DIR="$(printf '%s' "$VPS_APP_DIR" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
             cd "$VPS_APP_DIR"
 
             if [ ! -f backend/.env ]; then
