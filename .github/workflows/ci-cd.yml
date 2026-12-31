@@ -149,23 +149,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Copy docker-compose.prod.yml to VPS
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          source: "docker-compose.prod.yml"
-          target: "${{ secrets.VPS_APP_DIR }}"
+      - name: Encode docker-compose.prod.yml
+        id: compose
+        run: |
+          echo "b64=$(base64 -w0 docker-compose.prod.yml)" >> "$GITHUB_OUTPUT"
 
-      - name: Pull image & restart container on VPS
+      - name: Sync compose, pull image & restart container on VPS
         uses: appleboy/ssh-action@v1.2.0
         env:
           IMAGE_OWNER: ${{ needs.build-and-push.outputs.owner }}
           IMAGE_REPO: ${{ needs.build-and-push.outputs.repo }}
           IMAGE_TAG: ${{ github.sha }}
           VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}
+          COMPOSE_B64: ${{ steps.compose.outputs.b64 }}
           GHCR_USER: ${{ secrets.GHCR_USERNAME || github.actor }}
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN || secrets.GITHUB_TOKEN }}
           BIND_HOST: ${{ vars.BIND_HOST || '127.0.0.1' }}
@@ -175,11 +171,14 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          envs: IMAGE_OWNER,IMAGE_REPO,IMAGE_TAG,VPS_APP_DIR,GHCR_USER,GHCR_TOKEN,BIND_HOST,HOST_PORT
+          envs: IMAGE_OWNER,IMAGE_REPO,IMAGE_TAG,VPS_APP_DIR,COMPOSE_B64,GHCR_USER,GHCR_TOKEN,BIND_HOST,HOST_PORT
           script: |
             set -euo pipefail
-            VPS_APP_DIR="$(printf '%s' "$VPS_APP_DIR" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            VPS_APP_DIR="$(printf '%s' "$VPS_APP_DIR" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+            mkdir -p "$VPS_APP_DIR"
             cd "$VPS_APP_DIR"
+
+            printf '%s' "$COMPOSE_B64" | base64 -d > docker-compose.prod.yml
 
             if [ ! -f backend/.env ]; then
               echo "ERROR: $VPS_APP_DIR/backend/.env is missing on the VPS!"
