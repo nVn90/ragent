@@ -43,16 +43,17 @@ jobs:
       - name: Byte-compile backend source
         run: python -m compileall -q main.py app tests
 
-      - name: Verify FastAPI app imports & route table
+      - name: Verify FastAPI app imports & OpenAPI routes
         run: |
           python -c "
           from main import app
-          routes = sorted({(r.path, tuple(sorted(r.methods))) for r in app.routes if hasattr(r, 'methods')})
-          print(f'Loaded {len(routes)} routes:')
-          for path, methods in routes:
-              print(f'  {path} {methods}')
-          assert any(p == '/api/health' for p, _ in routes), 'Missing /api/health route'
-          assert any(p == '/api/status' for p, _ in routes), 'Missing /api/status route'
+          schema = app.openapi()
+          paths = sorted(schema['paths'].items())
+          print(f'Loaded {len(paths)} API paths:')
+          for path, ops in paths:
+              print(f'  {path} {sorted(k.upper() for k in ops.keys())}')
+          assert '/api/health' in schema['paths'], 'Missing /api/health route'
+          assert '/api/status' in schema['paths'], 'Missing /api/status route'
           "
 
   # ---------------------------------------------------------------------------
